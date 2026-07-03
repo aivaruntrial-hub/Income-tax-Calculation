@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Income Tax Calculator — India</title>
+<style>
+  :root {
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --hairline: #e1e0d9;
+    --border: rgba(11,11,11,0.10);
+    --accent: #2a78d6;
+    --accent-deep: #256abf;
+    --accent-wash: rgba(42,120,214,0.08);
+    --good: #006300;
+    --warn-bg: #fdf3e0;
+    --warn-ink: #7a5200;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #ffffff;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --hairline: #2c2c2a;
+      --border: rgba(255,255,255,0.10);
+      --accent: #3987e5;
+      --accent-deep: #3987e5;
+      --accent-wash: rgba(57,135,229,0.14);
+      --good: #0ca30c;
+      --warn-bg: #33290e;
+      --warn-ink: #fab219;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    line-height: 1.45;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+
+  header { margin-bottom: 20px; }
+  header h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  /* ---------- inputs ---------- */
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+  .field select.inline-select {
+    width: auto; font-size: 13px; font-weight: 600; color: var(--accent-deep);
+    padding: 4px 8px; border-radius: 7px;
+  }
+
+  .old-fields { border-top: 1px solid var(--hairline); margin-top: 16px; padding-top: 14px; display: none; }
+  .old-fields.show { display: block; }
+  .old-fields .sub { font-size: 12px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 12px; }
+
+  /* ---------- results ---------- */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .tiles { grid-template-columns: 1fr; } }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .tile.primary { background: var(--accent-wash); border-color: transparent; }
+  .tile .label { font-size: 13px; color: var(--ink-2); }
+  .tile .value { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  @media (max-width: 480px) { .stats { grid-template-columns: 1fr; } }
+  .stat { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .stat .label { font-size: 12px; color: var(--muted); }
+  .stat .value { font-size: 17px; font-weight: 650; margin-top: 1px; }
+
+  .compare {
+    margin-top: 12px; padding: 11px 14px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 13px; color: var(--ink-2);
+  }
+  .compare b { color: var(--ink); }
+  .compare .save { color: var(--good); font-weight: 650; }
+
+  .breakdown { margin-top: 12px; }
+  .breakdown h2 { font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 7px 2px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.total td { border-bottom: none; border-top: 2px solid var(--ink); font-weight: 650; font-size: 15px; }
+  .breakdown th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 2px; border-bottom: 2px solid var(--ink); }
+  .breakdown th.num { text-align: right; }
+  td .note { display: block; font-size: 12px; color: var(--muted); }
+  tr.indent td:first-child { padding-left: 16px; color: var(--ink-2); }
+
+  details { margin-top: 10px; }
+  summary { font-size: 13px; color: var(--accent-deep); cursor: pointer; font-weight: 600; }
+  details table { margin-top: 8px; font-size: 13px; }
+  details td { padding: 5px 2px; }
+
+  .banner {
+    display: none; margin-bottom: 12px; padding: 10px 14px; border-radius: 10px;
+    background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; font-weight: 600;
+  }
+  .banner.show { display: block; }
+
+  /* salary period dropdown row */
+  .label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .label-row label { margin-bottom: 0; }
+
+  /* bulk section */
+  .bulk { margin-top: 16px; }
+  .bulk h2 { font-size: 15px; font-weight: 650; }
+  .bulk .lead { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .btn {
+    font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 8px 14px; border: 1px solid var(--hairline);
+    background: var(--surface); color: var(--ink);
+  }
+  .btn:hover { background: var(--accent-wash); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .btn.primary:hover { background: var(--accent-deep); }
+  #csvFile { display: none; }
+  .bulk-table-wrap { overflow-x: auto; margin-top: 14px; }
+  .bulk-table-wrap table { min-width: 720px; font-size: 13px; }
+  .bulk-table-wrap th {
+    text-align: left; font-size: 12px; color: var(--muted); font-weight: 600;
+    padding: 6px 8px 6px 2px; border-bottom: 2px solid var(--ink); white-space: nowrap;
+  }
+  .bulk-table-wrap th.num, .bulk-table-wrap td.num { text-align: right; }
+  .bulk-table-wrap td { padding: 6px 8px 6px 2px; }
+  .bulk-table-wrap tr.sum td { border-bottom: none; border-top: 2px solid var(--ink); font-weight: 650; }
+  .bulk-table-wrap .err { color: var(--warn-ink); font-weight: 600; }
+  .bulk-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  .empty { color: var(--muted); font-size: 14px; padding: 32px 8px; text-align: center; }
+
+  footer { margin-top: 20px; font-size: 12px; color: var(--muted); max-width: 760px; }
+  footer p { margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Employee Income Tax Calculator</h1>
+    <p>India · enter gross salary (monthly or yearly) and date of joining — yearly tax and monthly TDS, pro-rated for the joining year. Scroll down for bulk mode.</p>
+  </header>
+
+  <div class="grid">
+    <!-- ==================== INPUTS ==================== -->
+    <div class="card">
+      <div class="field">
+        <div class="label-row">
+          <label for="salary">Gross salary (₹)</label>
+          <select id="period" class="inline-select" aria-label="Salary period">
+            <option value="monthly" selected>Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <input type="number" id="salary" min="0" step="500" placeholder="e.g. 1,00,000" inputmode="numeric">
+        <div class="hint" id="salaryHint"></div>
+      </div>
+
+      <div class="field">
+        <label for="doj">Date of joining</label>
+        <input type="date" id="doj">
+        <div class="hint">Joined before the FY started? Full year is used automatically.</div>
+      </div>
+
+      <div class="field">
+        <label for="fy">Financial year</label>
+        <select id="fy">
+          <option value="2026" selected>FY 2026-27 (Apr 2026 – Mar 2027)</option>
+          <option value="2025">FY 2025-26 (Apr 2025 – Mar 2026)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="regime">Tax regime</label>
+        <select id="regime">
+          <option value="new" selected>New regime (default)</option>
+          <option value="old">Old regime</option>
+        </select>
+        <div class="hint">New regime is what most employers use for TDS.</div>
+      </div>
+
+      <div class="old-fields" id="oldFields">
+        <div class="sub">Old regime only — yearly amounts (optional)</div>
+        <div class="field">
+          <label for="exempt">Exempt allowances (HRA, LTA…)</label>
+          <input type="number" id="exempt" min="0" step="1000" value="0" inputmode="numeric">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="ded">Deductions (80C, 80D, professional tax…)</label>
+          <input type="number" id="ded" min="0" step="1000" value="0" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== RESULTS ==================== -->
+    <div>
+      <div class="banner" id="banner"></div>
+      <div id="results"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BULK ==================== -->
+  <div class="card bulk">
+    <h2>Bulk — many employees at once</h2>
+    <p class="lead">Download the template, fill one row per employee (open it in Excel or Google Sheets), save/export it as CSV, and upload it back. The financial year selected above is used for everyone; regime and salary period are set per row.</p>
+    <div class="btn-row">
+      <button class="btn" id="dlTemplate" type="button">⬇ Download template (CSV)</button>
+      <label class="btn primary" for="csvFile">⬆ Upload filled CSV</label>
+      <input type="file" id="csvFile" accept=".csv,text/csv">
+      <button class="btn" id="dlResults" type="button" style="display:none">⬇ Download results (CSV)</button>
+    </div>
+    <div id="bulkOut"></div>
+    <p class="bulk-note">Dates are read as DD-MM-YYYY (also accepts YYYY-MM-DD or 15-Sep-2026). Salary Period column: Monthly or Yearly. Exempt allowances &amp; deductions apply to the old regime only.</p>
+  </div>
+
+  <footer>
+    <p><b>Assumptions:</b> Slabs per Finance Act — unchanged by Budget 2026 for FY 2026-27. New regime: ₹75,000 standard deduction, §87A rebate up to ₹12L taxable income with marginal relief. Old regime: ₹50,000 standard deduction, §87A rebate up to ₹5L. Surcharge (with marginal relief) and 4% health &amp; education cess included; final tax rounded to nearest ₹10 (§288B). Joining month is pro-rated by days, and TDS is allocated pro-rata to salary paid — a partial joining month bears a proportionally smaller deduction, with full months sharing the rest equally.</p>
+    <p>Estimates only — actual payroll TDS can differ with other income, employer PF/NPS, professional tax, or investment declarations. Not tax advice.</p>
+  </footer>
+</div>
+
+<script>
+/* ================= tax logic (tested) ================= */
+const REGIMES = {
+  new: {
+    label: "New regime",
+    slabs: [
+      { upto: 400000, rate: 0 },
+      { upto: 800000, rate: 0.05 },
+      { upto: 1200000, rate: 0.10 },
+      { upto: 1600000, rate: 0.15 },
+      { upto: 2000000, rate: 0.20 },
+      { upto: 2400000, rate: 0.25 },
+      { upto: Infinity, rate: 0.30 },
+    ],
+    stdDeduction: 75000,
+    rebateLimit: 1200000,
+    rebateMax: 60000,
+    rebateMarginalRelief: true,
+    surcharge: [
+      { above: 5000000, rate: 0.10 },
+      { above: 10000000, rate: 0.15 },
+      { above: 20000000, rate: 0.25 },
+    ],
+  },
+  old: {
+    label: "Old regime",
+    slabs: [
+      { upto: 250000, rate: 0 },
+      { upto: 500000, rate: 0.05 },
+      { upto: 1000000, rate: 0.20 },
+      { upto: Infinity, rate: 0.30 },
+    ],
+    stdDeduction: 50000,
+    rebateLimit: 500000,
+    rebateMax: 12500,
+    rebateMarginalRelief: false,
+    surcharge: [
+      { above: 5000000, rate: 0.10 },
+      { above: 10000000, rate: 0.15 },
+      { above: 20000000, rate: 0.25 },
+      { above: 50000000, rate: 0.37 },
+    ],
+  },
+};
+const CESS = 0.04;
+
+function slabTax(taxable, slabs) {
+  let tax = 0, prev = 0;
+  for (const s of slabs) {
+    if (taxable > prev) tax += (Math.min(taxable, s.upto) - prev) * s.rate;
+    prev = s.upto;
+    if (taxable <= s.upto) break;
+  }
+  return tax;
+}
+function surchargeRate(income, tiers) {
+  let rate = 0;
+  for (const t of tiers) if (income > t.above) rate = t.rate;
+  return rate;
+}
+function computeTax(taxable, regimeKey) {
+  const R = REGIMES[regimeKey];
+  taxable = Math.max(0, taxable);
+  const base = slabTax(taxable, R.slabs);
+  let rebate = 0, afterRebate = base, marginal = false;
+  if (taxable <= R.rebateLimit) {
+    rebate = Math.min(base, R.rebateMax);
+    afterRebate = base - rebate;
+  } else if (R.rebateMarginalRelief) {
+    const capped = Math.min(base, taxable - R.rebateLimit);
+    rebate = base - capped;
+    marginal = rebate > 0;
+    afterRebate = capped;
+  }
+  const sRate = surchargeRate(taxable, R.surcharge);
+  let surcharge = afterRebate * sRate, surchargeRelief = 0;
+  if (sRate > 0) {
+    let th = 0;
+    for (const t of R.surcharge) if (taxable > t.above) th = t.above;
+    const taxAtTh = slabTax(th, R.slabs) * (1 + surchargeRate(th, R.surcharge));
+    const cap = taxAtTh + (taxable - th);
+    if (afterRebate + surcharge > cap) {
+      surchargeRelief = afterRebate + surcharge - cap;
+      surcharge -= surchargeRelief;
+    }
+  }
+  const cess = (afterRebate + surcharge) * CESS;
+  const total = Math.round((afterRebate + surcharge + cess) / 10) * 10;
+  return { taxable, base, rebate, marginal, afterRebate, surcharge, surchargeRelief, cess, total };
+}
+function proRate(monthlyGross, join, fyStartYear) {
+  const fyStart = new Date(fyStartYear, 3, 1);
+  const fyEnd = new Date(fyStartYear + 1, 2, 31);
+  if (join > fyEnd) return { status: "after_fy" };
+  if (join <= fyStart) return { status: "full_year", payMonths: 12, joinFraction: 1, annualGross: monthlyGross * 12 };
+  const jm = join.getMonth(), jy = join.getFullYear(), jd = join.getDate();
+  const daysInMonth = new Date(jy, jm + 1, 0).getDate();
+  const joinFraction = (daysInMonth - jd + 1) / daysInMonth;
+  const payMonths = ((fyStartYear + 1) * 12 + 2) - (jy * 12 + jm) + 1;
+  const annualGross = monthlyGross * (payMonths - 1) + monthlyGross * joinFraction;
+  return { status: "partial_year", payMonths, joinFraction, annualGross, daysWorked: daysInMonth - jd + 1, daysInMonth };
+}
+function calculate({ monthlyGross, join, fyStartYear, regime, exemptAllowances = 0, deductions = 0 }) {
+  const p = proRate(monthlyGross, join, fyStartYear);
+  if (p.status === "after_fy") return { error: "after_fy" };
+  const R = REGIMES[regime];
+  const exempt = regime === "old" ? Math.min(exemptAllowances, p.annualGross) : 0;
+  const ded = regime === "old" ? deductions : 0;
+  const std = Math.min(R.stdDeduction, Math.max(0, p.annualGross - exempt));
+  const taxable = Math.max(0, p.annualGross - exempt - std - ded);
+  const t = computeTax(taxable, regime);
+  // TDS allocated pro-rata to salary paid: a partial joining month bears a partial share.
+  const equivMonths = (p.payMonths - 1) + p.joinFraction;
+  const perMonthTax = equivMonths > 0 ? t.total / equivMonths : 0;
+  const joinMonthTax = perMonthTax * p.joinFraction;
+  return { ...p, stdDeduction: std, exempt, deductions: ded, ...t,
+           monthlyTax: perMonthTax, perMonthTax, joinMonthTax,
+           effectiveRate: p.annualGross > 0 ? t.total / p.annualGross : 0 };
+}
+
+// Month-by-month schedule; whole-rupee rows, last month absorbs rounding so the sum equals the yearly tax.
+function buildSchedule(r, join, fyStartYear, monthlySalary) {
+  const rows = [];
+  let startY, startM;
+  if (r.status === "full_year") { startY = fyStartYear; startM = 3; }
+  else { startY = join.getFullYear(); startM = join.getMonth(); }
+  let allocated = 0;
+  for (let i = 0; i < r.payMonths; i++) {
+    const mi = (startM + i) % 12, y = startY + Math.floor((startM + i) / 12);
+    const partial = i === 0 && r.joinFraction < 1;
+    const sal = partial ? monthlySalary * r.joinFraction : monthlySalary;
+    let tax = Math.round(r.perMonthTax * (partial ? r.joinFraction : 1));
+    if (i === r.payMonths - 1) tax = Math.round(r.total - allocated);
+    allocated += tax;
+    rows.push({ monthIndex: mi, year: y, sal, tax, partial });
+  }
+  return rows;
+}
+
+/* ================= UI ================= */
+const $ = (id) => document.getElementById(id);
+const rup = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+const rup2 = (n) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const pct = (n) => (n * 100).toFixed(1) + "%";
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+let regime = "new";
+let period = "monthly";
+$("regime").addEventListener("change", () => {
+  regime = $("regime").value;
+  $("oldFields").classList.toggle("show", regime === "old");
+  render();
+});
+$("period").addEventListener("change", () => {
+  period = $("period").value;
+  $("salary").placeholder = period === "yearly" ? "e.g. 12,00,000" : "e.g. 1,00,000";
+  render();
+});
+["salary","doj","fy","exempt","ded"].forEach(id => $(id).addEventListener("input", render));
+
+// default joining date = FY start (full year)
+$("doj").value = "2026-04-01";
+
+function inWords(n) {
+  if (n >= 1e7) return (n / 1e7).toFixed(2).replace(/\.?0+$/, "") + " Cr";
+  if (n >= 1e5) return (n / 1e5).toFixed(2).replace(/\.?0+$/, "") + " L";
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.?0+$/, "") + "k";
+  return String(n);
+}
+
+function slabRows(taxable, R) {
+  let rows = "", prev = 0;
+  for (const s of R.slabs) {
+    if (taxable <= prev) break;
+    const hi = Math.min(taxable, s.upto);
+    const amt = (hi - prev) * s.rate;
+    const band = s.upto === Infinity ? `Above ${inWords(prev)}` : `${inWords(prev)} – ${inWords(s.upto)}`;
+    rows += `<tr><td>₹${band}</td><td class="num">${Math.round(s.rate*100)}%</td><td class="num">${rup(amt)}</td></tr>`;
+    prev = s.upto;
+  }
+  return rows;
+}
+
+function render() {
+  const raw = parseFloat($("salary").value);
+  const salary = period === "yearly" ? raw / 12 : raw;   // always work with monthly gross
+  const banner = $("banner"), out = $("results");
+  banner.className = "banner";
+
+  $("salaryHint").textContent = salary > 0
+    ? (period === "yearly"
+        ? `${rup(raw)} / year = ${rup(salary)} / month`
+        : `${rup(salary)} / month = ${rup(salary * 12)} / year (full year)`)
+    : "";
+
+  if (!(salary > 0)) {
+    out.innerHTML = `<div class="card empty">Enter a gross monthly salary to see the tax.</div>`;
+    return;
+  }
+  const dojStr = $("doj").value;
+  if (!dojStr) {
+    out.innerHTML = `<div class="card empty">Pick the date of joining.</div>`;
+    return;
+  }
+  const join = new Date(dojStr + "T00:00:00");
+  const fyStartYear = parseInt($("fy").value, 10);
+  const exemptAllowances = parseFloat($("exempt").value) || 0;
+  const deductions = parseFloat($("ded").value) || 0;
+
+  const args = { monthlyGross: salary, join, fyStartYear, exemptAllowances, deductions };
+  const r = calculate({ ...args, regime });
+  const other = calculate({ ...args, regime: regime === "new" ? "old" : "new" });
+
+  if (r.error === "after_fy") {
+    banner.textContent = `The joining date is after FY ${fyStartYear}-${String(fyStartYear+1).slice(2)} ended (31 Mar ${fyStartYear+1}). Pick the right financial year above.`;
+    banner.className = "banner show";
+    out.innerHTML = "";
+    return;
+  }
+
+  const R = REGIMES[regime];
+  const fyLabel = `FY ${fyStartYear}-${String(fyStartYear + 1).slice(2)}`;
+  const joinMonthName = MONTHS[join.getMonth()] + " " + join.getFullYear();
+
+  let monthsNote;
+  if (r.status === "full_year") {
+    monthsNote = `Full year — 12 salary months in ${fyLabel}`;
+  } else {
+    monthsNote = `${r.payMonths} salary months (${joinMonthName} → Mar ${fyStartYear + 1})` +
+      (r.joinFraction < 1 ? ` · ${joinMonthName} pro-rated ${r.daysWorked}/${r.daysInMonth} days` : "");
+  }
+
+  const zero = r.total === 0;
+  const diff = other.error ? null : other.total - r.total;
+  const sched = buildSchedule(r, join, fyStartYear, salary);
+  const schedRows = sched.map(s =>
+    `<tr><td>${MONTHS[s.monthIndex]} ${s.year}${s.partial ? ` <span class="note">joining month — ${r.daysWorked}/${r.daysInMonth} days</span>` : ""}</td>
+     <td class="num">${rup(s.sal)}</td><td class="num">${s.tax > 0 ? rup(s.tax) : "—"}</td></tr>`).join("");
+
+  out.innerHTML = `
+    <div class="tiles">
+      <div class="tile primary">
+        <div class="label">Monthly tax (TDS)</div>
+        <div class="value">${rup2(r.perMonthTax)}</div>
+        <div class="sub">${r.joinFraction < 1
+          ? `per full month · joining month only ${rup(r.joinMonthTax)}`
+          : `deducted each of ${r.payMonths} months`}</div>
+      </div>
+      <div class="tile">
+        <div class="label">Yearly tax (${fyLabel})</div>
+        <div class="value">${rup(r.total)}</div>
+        <div class="sub">${zero ? "no tax — §87A rebate applies" : "incl. surcharge & 4% cess"}</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="label">In-hand / month after income tax</div><div class="value">${rup(salary - r.monthlyTax)}</div></div>
+      <div class="stat"><div class="label">Effective tax rate</div><div class="value">${pct(r.effectiveRate)}</div></div>
+      <div class="stat"><div class="label">Gross salary in ${fyLabel}</div><div class="value">${rup(r.annualGross)}</div></div>
+    </div>
+
+    ${diff === null ? "" : `
+    <div class="compare">
+      ${REGIMES[regime === "new" ? "old" : "new"].label} would be <b>${rup(other.total)}</b> —
+      ${diff === 0 ? "same as" : diff > 0 ? `<span class="save">you save ${rup(diff)}</span> with` : `<b>${rup(-diff)}</b> less than`}
+      the ${R.label.toLowerCase()}.
+    </div>`}
+
+    <div class="card breakdown">
+      <h2>How it's computed — ${R.label}, ${fyLabel}</h2>
+      <table>
+        <tr><td>Gross salary for the year <span class="note">${monthsNote}</span></td><td class="num">${rup(r.annualGross)}</td></tr>
+        ${r.exempt > 0 ? `<tr class="indent"><td>− Exempt allowances</td><td class="num">− ${rup(r.exempt)}</td></tr>` : ""}
+        <tr class="indent"><td>− Standard deduction</td><td class="num">− ${rup(r.stdDeduction)}</td></tr>
+        ${r.deductions > 0 ? `<tr class="indent"><td>− Deductions (80C, 80D…)</td><td class="num">− ${rup(r.deductions)}</td></tr>` : ""}
+        <tr><td><b>Taxable income</b></td><td class="num"><b>${rup(r.taxable)}</b></td></tr>
+        <tr><td>Tax by slabs</td><td class="num">${rup(r.base)}</td></tr>
+        ${r.rebate > 0 ? `<tr class="indent"><td>− §87A ${r.marginal ? "marginal relief" : "rebate"}</td><td class="num">− ${rup(r.rebate)}</td></tr>` : ""}
+        ${r.surcharge > 0 ? `<tr class="indent"><td>+ Surcharge${r.surchargeRelief > 0 ? " (after marginal relief)" : ""}</td><td class="num">+ ${rup(r.surcharge)}</td></tr>` : ""}
+        ${r.afterRebate + r.surcharge > 0 ? `<tr class="indent"><td>+ Health &amp; education cess (4%)</td><td class="num">+ ${rup(r.cess)}</td></tr>` : ""}
+        <tr class="total"><td>Total tax for the year <span class="note">rounded to nearest ₹10</span></td><td class="num">${rup(r.total)}</td></tr>
+        <tr><td>Monthly TDS (full month) <span class="note">${r.joinFraction < 1
+          ? `pro-rata to salary — joining month bears only ${r.daysWorked}/${r.daysInMonth} of a month's share`
+          : `yearly tax ÷ ${r.payMonths} months`}</span></td><td class="num">${rup2(r.perMonthTax)}</td></tr>
+      </table>
+
+      ${r.taxable > 0 ? `
+      <details>
+        <summary>Slab-wise working</summary>
+        <table>${slabRows(r.taxable, R)}</table>
+      </details>` : ""}
+    </div>
+
+    <div class="card breakdown" style="margin-top:12px">
+      <h2>Month-wise TDS schedule — ${fyLabel}</h2>
+      <table>
+        <tr><th>Month</th><th class="num">Salary paid</th><th class="num">Income tax deducted</th></tr>
+        ${schedRows}
+        <tr class="total"><td>Total</td><td class="num">${rup(r.annualGross)}</td><td class="num">${rup(r.total)}</td></tr>
+      </table>
+      ${r.joinFraction < 1 ? `<p class="hint" style="margin-top:8px">The joining month has only ${r.daysWorked}/${r.daysInMonth} days' salary, so its TDS is pro-rated the same way. (Some employers instead deduct a flat equal amount every month — the yearly total is identical either way.)</p>` : ""}
+    </div>`;
+}
+
+/* ================= bulk mode ================= */
+const TEMPLATE_HEADER = ["Employee Name","Gross Salary","Salary Period (Monthly/Yearly)","Date of Joining (DD-MM-YYYY)","Regime (New/Old)","Exempt Allowances per year (Old only)","Deductions 80C/80D per year (Old only)"];
+const TEMPLATE_ROWS = [
+  ["Asha","150000","Monthly","01-06-2024","New","",""],
+  ["Rohan","2400000","Yearly","15-09-2026","New","",""],
+  ["Meera","100000","Monthly","01-07-2026","Old","100000","150000"],
+];
+
+function downloadCSV(name, rows) {
+  const esc = (v) => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const text = rows.map(r => r.map(esc).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ""; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i+1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ""));
+}
+
+const MONTH_IDX = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+function parseAnyDate(s) {
+  s = String(s || "").trim().replace(/^﻿/, "");
+  let m;
+  if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/)))            // YYYY-MM-DD
+    return new Date(+m[1], +m[2] - 1, +m[3]);
+  if ((m = s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3,})[-\/. ](\d{2,4})$/))) { // 15-Sep-2026
+    const mi = MONTH_IDX[m[2].slice(0,3).toLowerCase()];
+    if (mi === undefined) return null;
+    return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], mi, +m[1]);
+  }
+  if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/)))          // DD-MM-YYYY
+    return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[2] - 1, +m[1]);
+  return null;
+}
+const cleanNum = (s) => { const n = parseFloat(String(s || "").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : 0; };
+
+let bulkData = null; // parsed CSV rows (without header)
+$("dlTemplate").addEventListener("click", () => downloadCSV("tax-bulk-template.csv", [TEMPLATE_HEADER, ...TEMPLATE_ROWS]));
+$("csvFile").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let rows = parseCSV(reader.result);
+    // drop header row if present (first row's salary column isn't a number)
+    if (rows.length && (!isFinite(parseFloat(String(rows[0][1]).replace(/[^0-9.\-]/g, ""))) || /name/i.test(rows[0][0])))
+      rows = rows.slice(1);
+    bulkData = rows;
+    renderBulk();
+  };
+  reader.readAsText(f);
+  e.target.value = ""; // allow re-uploading the same file
+});
+$("fy").addEventListener("input", renderBulk);
+let bulkResultRows = [];
+$("dlResults").addEventListener("click", () => downloadCSV("tax-bulk-results.csv", bulkResultRows));
+
+function renderBulk() {
+  const out = $("bulkOut");
+  if (!bulkData) return;
+  const fyStartYear = parseInt($("fy").value, 10);
+  const fyLabel = `FY ${fyStartYear}-${String(fyStartYear + 1).slice(2)}`;
+  // FY months Apr..Mar with short year labels
+  const mLabels = Array.from({ length: 12 }, (_, i) => {
+    const mi = (3 + i) % 12;
+    return MONTHS[mi] + " '" + String(i <= 8 ? fyStartYear : fyStartYear + 1).slice(2);
+  });
+  const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const num = (n) => Math.round(n).toLocaleString("en-IN");
+
+  let html = `<div class="bulk-table-wrap"><table>
+    <tr><th>Employee</th><th>Regime</th><th class="num">Months</th><th class="num">Gross for FY</th><th class="num">Taxable</th><th class="num">Yearly tax</th><th class="num">Monthly TDS</th><th class="num">Joining-mo. TDS</th><th>Note</th></tr>`;
+  bulkResultRows = [["Employee","Regime","Salary Months in " + fyLabel,"Gross Salary for FY","Taxable Income","Yearly Tax","Monthly TDS (full month)","Joining Month TDS","Note", ...mLabels.map(l => "TDS " + l)]];
+  let sumY = 0, sumM = 0, ok = 0;
+  const monthTotals = Array(12).fill(0);
+  let matrixRows = "";
+
+  bulkData.forEach((r, idx) => {
+    const name = escHtml(String(r[0] || `Row ${idx + 1}`).trim() || `Row ${idx + 1}`);
+    const sal = cleanNum(r[1]);
+    const per = String(r[2] || "").trim().toLowerCase().startsWith("y") ? "yearly" : "monthly";
+    const join = parseAnyDate(r[3]);
+    const reg = String(r[4] || "").trim().toLowerCase().startsWith("o") ? "old" : "new";
+    const fail = (msg) => {
+      html += `<tr><td>${name}</td><td colspan="7"></td><td class="err">${msg}</td></tr>`;
+      bulkResultRows.push([name, "", "", "", "", "", "", "", msg, ...Array(12).fill("")]);
+    };
+    if (!(sal > 0)) return fail("Invalid salary");
+    if (!join || isNaN(join)) return fail("Invalid joining date");
+    const monthly = per === "yearly" ? sal / 12 : sal;
+    const res = calculate({ monthlyGross: monthly, join, fyStartYear, regime: reg,
+                            exemptAllowances: cleanNum(r[5]), deductions: cleanNum(r[6]) });
+    if (res.error) return fail("Joined after " + fyLabel);
+    const note = res.status === "full_year" ? "Full year"
+      : `Pro-rated${res.joinFraction < 1 ? ` (${res.daysWorked}/${res.daysInMonth} days in joining month)` : ""}`;
+    sumY += res.total; sumM += res.perMonthTax; ok++;
+    const joinCell = res.joinFraction < 1 ? rup2(res.joinMonthTax) : "—";
+    html += `<tr><td>${name}</td><td>${reg === "new" ? "New" : "Old"}</td>
+      <td class="num">${res.payMonths}</td><td class="num">${rup(res.annualGross)}</td>
+      <td class="num">${rup(res.taxable)}</td><td class="num"><b>${rup(res.total)}</b></td>
+      <td class="num"><b>${rup2(res.perMonthTax)}</b></td><td class="num">${joinCell}</td><td>${note}</td></tr>`;
+
+    // month-wise schedule mapped onto Apr..Mar slots
+    const perMonth = Array(12).fill(null);
+    buildSchedule(res, join, fyStartYear, monthly).forEach(s => {
+      perMonth[(s.monthIndex - 3 + 12) % 12] = s.tax;
+    });
+    perMonth.forEach((t, i) => { if (t) monthTotals[i] += t; });
+    matrixRows += `<tr><td>${name}</td>${perMonth.map(t =>
+      `<td class="num">${t === null ? "—" : (t > 0 ? num(t) : "0")}</td>`).join("")}
+      <td class="num"><b>${num(res.total)}</b></td></tr>`;
+
+    bulkResultRows.push([name, reg === "new" ? "New" : "Old", res.payMonths, Math.round(res.annualGross),
+                         Math.round(res.taxable), res.total, Math.round(res.perMonthTax),
+                         res.joinFraction < 1 ? Math.round(res.joinMonthTax) : "", note,
+                         ...perMonth.map(t => t === null ? "" : t)]);
+  });
+
+  html += `<tr class="sum"><td>Total (${ok} employee${ok === 1 ? "" : "s"})</td><td></td><td></td><td></td><td></td>
+    <td class="num">${rup(sumY)}</td><td class="num">${rup(sumM)}</td><td></td><td></td></tr></table></div>`;
+
+  // month-wise matrix: employees × months
+  html += `<h2 style="font-size:15px;font-weight:650;margin-top:22px">Month-wise TDS — all employees (₹)</h2>
+    <p class="lead" style="margin-top:2px">What to deduct from each person every month; the bottom row is the total TDS to deposit for that month.</p>
+    <div class="bulk-table-wrap"><table>
+      <tr><th>Employee</th>${mLabels.map(l => `<th class="num">${l}</th>`).join("")}<th class="num">Yearly</th></tr>
+      ${matrixRows}
+      <tr class="sum"><td>Total / month</td>${monthTotals.map(t =>
+        `<td class="num">${t > 0 ? num(t) : "—"}</td>`).join("")}<td class="num">${num(sumY)}</td></tr>
+    </table></div>`;
+
+  out.innerHTML = html;
+  $("dlResults").style.display = "inline-block";
+}
+render();
+</script>
+</body>
+</html>
